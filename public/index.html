@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cinema Searcher</title>
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #151922; --panel2: #1b2030; --line: #262c3d;
+    --text: #e8ebf2; --muted: #8b93a7; --accent: #3fa9f5; --gold: #f2c14e;
+    --good: #3ecf8e; --mid: #f2c14e; --bad: #ef5d5d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .5px; }
+  h1 span { color: var(--accent); }
+  .spacer { flex: 1; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.ok { color: var(--good); border-color: #1f5c43; }
+  .pill.req { color: var(--bad); border-color: #6b2a2a; }
+  .pill:empty { display: none; }
+  #accounts { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  .accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .account { display: flex; flex-direction: column; gap: 8px; background: var(--panel2); border-radius: 10px; padding: 12px; }
+  .account h3 { margin: 0; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  .account input { width: 100%; background: var(--bg); }
+  .msg { font-size: 13px; min-height: 18px; }
+  .msg.ok { color: var(--good); } .msg.bad { color: var(--bad); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: var(--panel2); color: var(--muted); padding: 8px 14px; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #041321; font-weight: 600; }
+  .banner { background: #3a1d1d; border: 1px solid #6b2a2a; color: #ffd6d6; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .banner button { margin-left: 8px; padding: 4px 10px; }
+  main { padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
+  .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input, select, button { font: inherit; color: var(--text); background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  input[type=text] { min-width: 280px; flex: 1; }
+  input[type=number] { width: 64px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #041321; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  label.inline { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+  details { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  summary { cursor: pointer; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 20px; margin-top: 12px; }
+  .grid label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+  .checks { display: flex; flex-direction: column; gap: 6px; }
+  .checks label { flex-direction: row; align-items: center; font-size: 14px; color: var(--text); }
+  #status { margin: 14px 0 8px; color: var(--muted); min-height: 20px; }
+  #status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; border: 2px solid var(--accent); border-right-color: transparent; animation: spin .8s linear infinite; vertical-align: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #candidates { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  #candidates button { font-size: 12px; padding: 4px 10px; }
+  .warn { color: var(--gold); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--muted); cursor: pointer; user-select: none; white-space: nowrap; background: var(--panel2); }
+  th.sorted::after { content: " ▾"; color: var(--accent); }
+  th.sorted.asc::after { content: " ▴"; }
+  tbody tr.main { cursor: pointer; }
+  tbody tr.main:hover { background: #1a1f2c; }
+  .score { display: flex; align-items: center; gap: 8px; min-width: 110px; }
+  .score b { width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+  .meter { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .meter i { display: block; height: 100%; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #1d3550; color: var(--accent); margin-left: 4px; }
+  .tag.imax { background: #3b3112; color: var(--gold); }
+  .muted { color: var(--muted); }
+  .why { color: var(--muted); font-size: 12.5px; max-width: 420px; }
+  tr.detail td { background: #11141c; }
+  .detail-wrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .seatmap-wrap { max-width: 100%; overflow-x: auto; }
+  .seatmap { display: inline-block; padding: 14px; background: #0b0d12; border-radius: 10px; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .seat { margin: 0; }
+  .pick { margin: 10px 0 0; font-size: 14px; }
+  .pick b { color: var(--gold); }
+  .see { font-size: 12px; padding: 5px 10px; }
+  .movie { font-weight: 600; }
+  .screen { text-align: center; font-size: 10px; letter-spacing: 6px; color: var(--muted); border-top: 3px solid var(--accent); margin-bottom: 8px; padding-top: 2px; }
+  .srow { display: flex; align-items: center; height: 17px; margin: 2px 0; }
+  .srow .lbl { width: 22px; font-size: 11px; color: var(--muted); text-align: center; flex: none; }
+  .seat { width: 14px; height: 14px; margin-right: 3px; border-radius: 3px 3px 5px 5px; flex: none; }
+  .seat[title]:hover { outline: 2px solid #fff; }
+  .seat.free { background: #2f6f53; }
+  .seat.sold { background: #5a2b2b; }
+  .seat.blocked { background: #2a2e38; }
+  .seat.wheelchair { background: #2b4a7a; }
+  .seat.excluded { background: transparent; box-shadow: inset 0 0 0 1px #2a2e38; }
+  .seat.best { background: var(--gold); box-shadow: 0 0 0 1px #fff8; }
+  .seat.gap { background: transparent; }
+  .breakdown { font-size: 13px; }
+  .breakdown div { display: flex; justify-content: space-between; gap: 20px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+  a { color: var(--accent); }
+  .empty { padding: 30px; text-align: center; color: var(--muted); }
+  @media (max-width: 760px) {
+    input[type=text] { min-width: 0; flex-basis: 100%; }
+    .hide-sm { display: none; }
+    th, td { padding: 7px 6px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Cinema</span> Searcher</h1>
+  <span class="muted">Showcase IMAX Norcenter · Showcase · Cinemark</span>
+  <div class="spacer"></div>
+  <span id="pill-showcase" class="pill">Showcase</span>
+  <span id="pill-cinemark" class="pill">Cinemark</span>
+  <button id="accountsBtn" type="button">Cuentas</button>
+</header>
+<main>
+  <section id="accounts" hidden>
+    <p class="muted" style="margin-top:0">Las credenciales se guardan cifradas con Windows (solo tu usuario de esta PC puede leerlas) y se usan únicamente para volver a iniciar sesión cuando la sesión vence. Nunca se muestran ni salen de tu PC, salvo hacia la web del propio cine.</p>
+    <div class="accounts">
+      <form class="account" data-site="showcase">
+        <h3>Showcase <span class="pill" data-pill></span></h3>
+        <div class="muted" data-saved></div>
+        <input name="user" type="text" placeholder="DNI o mail" autocomplete="username">
+        <input name="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <div class="bar">
+          <button class="primary" type="submit">Guardar y probar</button>
+          <button type="button" data-act="test">Probar ingreso</button>
+          <button type="button" data-act="manual">Ingresar a mano</button>
+          <button type="button" data-act="delete">Borrar</button>
+        </div>
+        <div class="msg" data-msg></div>
+      </form>
+      <form class="account" data-site="cinemark">
+        <h3>Cinemark <span class="pill" data-pill></span></h3>
+        <div class="muted" data-saved></div>
+        <input name="user" type="text" placeholder="Correo electrónico" autocomplete="username">
+        <input name="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+        <div class="bar">
+          <button class="primary" type="submit">Guardar y probar</button>
+          <button type="button" data-act="test">Probar ingreso</button>
+          <button type="button" data-act="manual">Ingresar a mano</button>
+          <button type="button" data-act="delete">Borrar</button>
+        </div>
+        <div class="msg" data-msg></div>
+      </form>
+    </div>
+  </section>
+
+  <form id="searchForm" class="bar">
+    <div class="seg" id="srcSeg" role="radiogroup" aria-label="Dónde buscar">
+      <button type="button" data-src="imax" aria-pressed="true">IMAX</button>
+      <button type="button" data-src="cinemark" aria-pressed="false">Cinemark</button>
+      <button type="button" data-src="both" aria-pressed="false">Ambos</button>
+    </div>
+    <input id="q" type="text" list="movieList" placeholder="Película (vacío = toda la cartelera)" autocomplete="off">
+    <datalist id="movieList"></datalist>
+    <label class="inline">Entradas <input id="party" type="number" min="1" max="10" value="2"></label>
+    <button class="primary" id="searchBtn">Buscar</button>
+    <label class="inline"><input id="auto" type="checkbox"> Actualizar cada <input id="autoMin" type="number" min="2" max="60" value="5"> min</label>
+  </form>
+
+  <details id="prefs">
+    <summary>Preferencias</summary>
+    <div class="grid">
+      <div class="checks">
+        <span class="muted" style="font-size:12px">Al buscar en IMAX</span>
+        <label><input type="checkbox" id="srcShowcase"> Incluir también las demás salas de Showcase</label>
+      </div>
+      <label>Cines preferidos (uno por línea, nombre exacto)
+        <textarea id="prefCinemas" rows="4" style="font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px"></textarea>
+      </label>
+      <label>Franja horaria preferida
+        <span class="bar"><input id="h0" type="number" min="0" max="27"> a <input id="h1" type="number" min="0" max="27"> hs</span>
+      </label>
+      <label>Días hacia adelante (0 = todas las fechas) <input id="days" type="number" min="0" max="60"></label>
+      <label>Leer solas las butacas de las N funciones IMAX más próximas <input id="autoScan" type="number" min="0" max="80"></label>
+      <label>Leer mapa de butacas de
+        <select id="scanFor">
+          <option value="imax">Solo IMAX y preferidos</option>
+          <option value="all">Todas las funciones de Showcase</option>
+        </select>
+      </label>
+      <label>Cinemark: cine de referencia (trae también los 4 más cercanos)
+        <select id="anchor"></select>
+      </label>
+    </div>
+    <p><button type="button" id="savePrefs">Guardar preferencias</button> <span id="savedMsg" class="muted"></span></p>
+  </details>
+
+  <div id="status"></div>
+  <div id="banner"></div>
+  <div id="candidates"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-sort="score">Puntaje</th>
+        <th data-sort="movie">Película</th>
+        <th data-sort="start">Fecha</th>
+        <th data-sort="time">Hora</th>
+        <th data-sort="cinema">Cine</th>
+        <th data-sort="format" class="hide-sm">Formato</th>
+        <th data-sort="total">Butacas</th>
+        <th data-sort="best">Mejores disponibles</th>
+        <th class="hide-sm">Por qué</th>
+      </tr>
+    </thead>
+    <tbody id="rows"><tr><td colspan="9" class="empty">Tocá «IMAX» para ver toda la cartelera IMAX, o buscá una película.</td></tr></tbody>
+  </table>
+</main>
+
+<script>
+const CINEMARK = ['Abasto','Alto Avellaneda','Caballito','DOT','Malvinas Argentinas','Mendoza','Moreno','Moron','Neuquen','Nuevo Centro','Palermo','Parque Brown','Patio Olmos','Puerto Madero','Quilmes','Rosario','Salta Alto NOA','Salta Hiper Libertad','San Justo','Santa Fe','Soleil','Temperley','Tortugas','Unicenter'];
+const $ = (id) => document.getElementById(id);
+const rows = new Map();
+const open = new Set();
+let sort = { key: 'score', dir: -1 };
+let es = null, autoTimer = null, cfg = null;
+const DAY = ['dom','lun','mar','mié','jue','vie','sáb'];
+
+function fmtDate(s) {
+  const d = new Date(s), t = new Date(); t.setHours(0,0,0,0);
+  const diff = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - t) / 864e5);
+  const base = `${DAY[d.getDay()]} ${d.getDate()}/${d.getMonth()+1}`;
+  return diff === 0 ? `Hoy · ${base}` : diff === 1 ? `Mañana · ${base}` : base;
+}
+const color = (s) => s >= 75 ? 'var(--good)' : s >= 50 ? 'var(--mid)' : 'var(--bad)';
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;' }[c]));
+
+function seatsCell(r) {
+  const free = r.seats?.free ?? r.occupancy?.free, total = r.seats?.total ?? r.occupancy?.total;
+  if (total == null) return '<span class="muted">—</span>';
+  return `${free}/${total}${r.seats ? '' : ' <span class="muted">(aprox.)</span>'}`;
+}
+function bestCell(r) {
+  if (r.seats?.best) return `<b>${esc(r.seats.best.labels.join(', '))}</b><div class="muted" style="font-size:12px">${r.seats.idealFree} libres en zona ideal</div>`;
+  if (r.seats) return '<span class="muted">sin butacas juntas</span>';
+  if (r.seatError) return `<span class="warn">${esc(r.seatError)}</span><br><button type="button" class="see" data-see="${esc(r.id)}">Reintentar</button>`;
+  if (loadingMap.has(r.id) || queued.has(r.id)) return '<span class="muted">leyendo…</span>';
+  if (r.seatRef || r.cmRef) return `<button type="button" class="see" data-see="${esc(r.id)}">Ver asientos</button>`;
+  return '<span class="muted">sin mapa</span>';
+}
+
+function sortValue(r, key) {
+  switch (key) {
+    case 'start': return r.start;
+    case 'time': return r.start.slice(11, 16);
+    case 'cinema': return r.cinema;
+    case 'movie': return r.movie || '';
+    case 'format': return r.format;
+    case 'total': return r.seats?.free ?? r.occupancy?.free ?? -1;
+    case 'best': return r.seats?.best?.quality ?? -1;
+    default: return r.score;
+  }
+}
+
+function render() {
+  document.querySelectorAll('th[data-sort]').forEach((th) => {
+    th.classList.toggle('sorted', th.dataset.sort === sort.key);
+    th.classList.toggle('asc', sort.dir === 1);
+  });
+  const list = [...rows.values()].sort((a, b) => {
+    const va = sortValue(a, sort.key), vb = sortValue(b, sort.key);
+    const c = va < vb ? -1 : va > vb ? 1 : 0;
+    return c * sort.dir || b.score - a.score;
+  });
+  if (!list.length) { $('rows').innerHTML = '<tr><td colspan="9" class="empty">Sin funciones todavía.</td></tr>'; return; }
+  $('rows').innerHTML = list.map((r) => `
+    <tr class="main" data-id="${esc(r.id)}">
+      <td><div class="score"><b style="color:${color(r.score)}">${r.score}</b><span class="meter"><i style="width:${r.score}%;background:${color(r.score)}"></i></span></div></td>
+      <td class="movie">${esc(r.movie || '')}</td>
+      <td>${fmtDate(r.start)}${r.lateNight ? ' <span class="tag">trasnoche</span>' : ''}</td>
+      <td><b>${r.start.slice(11, 16)}</b></td>
+      <td>${esc(r.cinema)}${r.isImax ? '<span class="tag imax">IMAX</span>' : ''}${r.room ? ` <span class="muted">sala ${esc(r.room)}</span>` : ''}</td>
+      <td class="hide-sm">${esc(r.format)}</td>
+      <td>${seatsCell(r)}</td>
+      <td>${bestCell(r)}</td>
+      <td class="why hide-sm">${esc(r.reason)}</td>
+    </tr>
+    ${open.has(r.id) ? detailRow(r) : ''}`).join('');
+}
+
+function seatMap(r) {
+  const g = r.seats.grid, best = new Set(r.seats.best?.labels || []);
+  const xs = g.seats.map((s) => s.x), x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const byRow = g.rows.map((_, i) => new Map(g.seats.filter((s) => s.ri === i).map((s) => [s.x, s])));
+  return `<div class="seatmap-wrap"><div class="seatmap"><div class="screen">PANTALLA</div>${g.rows.map((letter, i) => {
+    let cells = '';
+    for (let x = x0; x <= x1; x++) {
+      const s = byRow[i].get(x);
+      cells += s ? `<span class="seat ${best.has(s.label) ? 'best' : s.state}" title="Fila ${esc(s.label.split('-')[0])} · butaca ${esc(s.label.split('-').slice(1).join('-'))}"></span>` : '<span class="seat gap"></span>';
+    }
+    return `<div class="srow"><span class="lbl">${esc(letter)}</span>${cells}<span class="lbl">${esc(letter)}</span></div>`;
+  }).join('')}
+    <div class="legend">
+      <span><i class="seat best"></i>Recomendadas</span><span><i class="seat free"></i>Libre</span>
+      <span><i class="seat sold"></i>Ocupada</span><span><i class="seat blocked"></i>No disponible</span>
+      <span><i class="seat wheelchair"></i>Silla de ruedas</span>${g.seats.some((s) => s.state === 'excluded') ? '<span><i class="seat excluded"></i>Otra zona de la sala</span>' : ''}
+    </div></div></div>
+    ${r.seats.best ? `<p class="pick">Butacas recomendadas: <b>${esc(r.seats.best.labels.join(', '))}</b> · ${r.seats.free} libres de ${r.seats.total} · pasá el mouse por una butaca para ver su número</p>` : ''}`;
+}
+
+function detailRow(r) {
+  const bd = (r.breakdown || []).map((p) => `<div><span>${esc(p.text)}</span><b>+${p.pts}</b></div>`).join('');
+  const mapHtml = loadingMap.has(r.id)
+    ? `<div class="muted">Leyendo el mapa de butacas…${r.cmRef ? '<br><span style="font-size:12px">Cinemark retiene 1 butaca unos segundos y la orden se cancela enseguida.</span>' : ''}</div>`
+    : r.seats ? seatMap(r) : `<div class="muted">${esc(r.seatError || 'Sin mapa de butacas para esta función.')}</div>`;
+  const canRead = (r.seatRef || r.cmRef) && !loadingMap.has(r.id);
+  return `<tr class="detail"><td colspan="9"><div class="detail-wrap">
+    <div>${mapHtml}${canRead ? `<p><button type="button" data-reload="${esc(r.id)}">${r.seats ? 'Actualizar mapa' : 'Leer mapa de butacas'}</button></p>` : ''}</div>
+    <div class="breakdown" style="min-width:280px">${(r.notices || []).map((n) => `<p class="warn" style="margin:0 0 8px">Aviso de ${esc(r.chain)}: ${esc(n)}</p>`).join('')}<div style="border:0"><b>Puntaje ${r.score}/100</b></div>${bd}
+      <p class="muted" style="font-size:12px">Máximos: butacas 45 · fecha 20 · horario 15 · disponibilidad 10 · cine 10.<br>
+      ${r.seats?.ideal ? `Zona ideal: filas ${esc(r.seats.ideal.rows.join('–'))}, al centro. ` : ''}Amarillo = mejores butacas libres.</p>
+      <a href="${esc(r.buyUrl)}" target="_blank" rel="noopener">Abrir en ${esc(r.chain)} ↗</a>
+    </div></div></td></tr>`;
+}
+
+const loadingMap = new Set();
+const queued = new Set(); // funciones que el servidor va a leer solo
+async function readMap(id) {
+  const r = rows.get(id); if (!r || loadingMap.has(id)) return;
+  loadingMap.add(id); render();
+  const upd = await fetch('/api/seatmap', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ row: r, party: $('party').value }) })
+    .then((x) => x.json()).catch((err) => ({ ...r, seatError: err.message }));
+  loadingMap.delete(id);
+  if (rows.has(id)) rows.set(id, upd);
+  if (upd.loginRequired) showLoginBanner(upd.loginRequired, upd.seatError);
+  refreshStatus(); render();
+}
+$('rows').addEventListener('click', (e) => {
+  const reload = e.target.closest('[data-reload]');
+  if (reload) { readMap(reload.dataset.reload); return; }
+  const see = e.target.closest('[data-see]');
+  if (see) { const id = see.dataset.see; open.add(id); const r = rows.get(id); if (r) { delete r.seatError; } readMap(id); return; }
+  const tr = e.target.closest('tr.main'); if (!tr) return;
+  const id = tr.dataset.id;
+  if (open.has(id)) open.delete(id);
+  else {
+    open.add(id);
+    const r = rows.get(id);
+    // Si la función todavía no tiene mapa (y no está en la cola automática), se lee al abrirla.
+    if ((r?.cmRef || r?.seatRef) && !r.seats && !r.seatError && !queued.has(id)) readMap(id);
+  }
+  render();
+});
+document.querySelectorAll('th[data-sort]').forEach((th) => th.addEventListener('click', () => {
+  const k = th.dataset.sort;
+  sort = sort.key === k ? { key: k, dir: -sort.dir } : { key: k, dir: k === 'score' || k === 'best' || k === 'total' ? -1 : 1 };
+  render();
+}));
+
+function setStatus(text, busy) { $('status').textContent = text; $('status').classList.toggle('busy', !!busy); }
+
+// ---------- Cuentas y sesiones ----------
+const SITE_NAME = { showcase: 'Showcase', cinemark: 'Cinemark' };
+const LOGIN_TEXT = { ok: 'sesión activa', requerido: 'falta ingresar', error: 'ingreso rechazado', 'sin verificar': 'sin verificar' };
+function paintStatus(s) {
+  for (const site of ['showcase', 'cinemark']) {
+    const st = s.login?.[site] || 'sin verificar';
+    const cls = 'pill' + (st === 'ok' ? ' ok' : st === 'requerido' || st === 'error' ? ' req' : '');
+    const pill = $(`pill-${site}`); pill.className = cls; pill.textContent = `${SITE_NAME[site]}: ${LOGIN_TEXT[st] || st}`;
+    const form = document.querySelector(`.account[data-site=${site}]`);
+    const fp = form.querySelector('[data-pill]'); fp.className = cls; fp.textContent = LOGIN_TEXT[st] || st;
+    const c = s.credentials?.[site];
+    if (c) form.querySelector('[data-saved]').textContent = c.saved ? `Credenciales guardadas para ${c.user}` : 'Sin credenciales guardadas';
+  }
+}
+async function refreshStatus() { paintStatus(await fetch('/api/status').then((r) => r.json()).catch(() => ({}))); }
+function showLoginBanner(site, message) {
+  $('banner').innerHTML = `<div class="banner">${esc(message || `Falta iniciar sesión en ${SITE_NAME[site]}`)}<button type="button">Abrir Cuentas</button></div>`;
+  $('banner').querySelector('button').onclick = () => { $('accounts').hidden = false; $('accounts').scrollIntoView({ behavior: 'smooth' }); };
+}
+$('accountsBtn').onclick = () => { $('accounts').hidden = !$('accounts').hidden; };
+
+document.querySelectorAll('.account').forEach((form) => {
+  const site = form.dataset.site, msg = form.querySelector('[data-msg]');
+  const say = (text, ok) => { msg.textContent = text; msg.className = 'msg' + (ok === true ? ' ok' : ok === false ? ' bad' : ''); };
+  const lock = (v) => form.querySelectorAll('button').forEach((b) => b.disabled = v);
+  const after = async (r) => {
+    lock(false); await refreshStatus();
+    if (r.ok || r.result === 'ok') { say('Ingreso correcto.', true); $('banner').innerHTML = ''; }
+    else say(r.message || (r.result === 'closed' ? 'Cerraste la ventana sin ingresar.' : `No se pudo ingresar (${r.result || 'error'}).`), false);
+  };
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const user = form.user.value.trim(), pass = form.pass.value;
+    if (!user || !pass) return say('Completá usuario y contraseña.', false);
+    lock(true); say('Guardando y probando el ingreso…');
+    const r = await fetch(`/api/credentials/${site}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user, pass }) }).then((x) => x.json()).catch((err) => ({ message: err.message }));
+    form.pass.value = '';
+    after(r);
+  });
+  form.querySelector('[data-act=test]').onclick = async () => {
+    lock(true); say('Probando el ingreso con las credenciales guardadas…');
+    after(await fetch(`/api/login/${site}/test`, { method: 'POST' }).then((x) => x.json()).catch((err) => ({ message: err.message })));
+  };
+  form.querySelector('[data-act=manual]').onclick = async () => {
+    lock(true); say('Se abrió una ventana de Chrome: ingresá ahí. Se cierra sola al terminar.');
+    after(await fetch(`/api/login/${site}/manual`, { method: 'POST' }).then((x) => x.json()).catch((err) => ({ message: err.message })));
+  };
+  form.querySelector('[data-act=delete]').onclick = async () => {
+    if (!confirm(`¿Borrar las credenciales guardadas de ${SITE_NAME[site]}?`)) return;
+    await fetch(`/api/credentials/${site}`, { method: 'DELETE' }); say('Credenciales borradas.'); refreshStatus();
+  };
+});
+
+// ---------- Dónde buscar ----------
+let src = 'imax';
+try { src = localStorage.getItem('src') || 'imax'; } catch {}
+function paintSrc() { document.querySelectorAll('#srcSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.src === src))); }
+document.querySelectorAll('#srcSeg button').forEach((b) => b.onclick = () => {
+  src = b.dataset.src; paintSrc(); try { localStorage.setItem('src', src); } catch {}
+  loadMovies();
+  // IMAX: muestra toda la cartelera IMAX (se puede filtrar escribiendo una película).
+  if (src === 'imax') { $('q').value = ''; search(); }
+  else if ($('q').value.trim()) search();
+});
+paintSrc();
+
+function search() {
+  const q = $('q').value.trim();
+  if (!q && src === 'cinemark') { setStatus('Escribí una película para buscar en Cinemark.'); return; }
+  if (es) es.close();
+  rows.clear(); open.clear(); queued.clear(); $('candidates').innerHTML = ''; $('banner').innerHTML = ''; render();
+  setStatus('Buscando…', true); $('searchBtn').disabled = true;
+  es = new EventSource(`/api/search?q=${encodeURIComponent(q)}&party=${$('party').value}&src=${src}`);
+  es.addEventListener('row', (e) => { const r = JSON.parse(e.data); rows.set(r.id, r); if (r.seats || r.seatError) queued.delete(r.id); render(); });
+  es.addEventListener('queued', (e) => { JSON.parse(e.data).forEach((id) => queued.add(id)); render(); });
+  es.addEventListener('status', (e) => setStatus(JSON.parse(e.data), true));
+  es.addEventListener('warning', (e) => setStatus(JSON.parse(e.data), true));
+  es.addEventListener('candidates', (e) => {
+    $('candidates').innerHTML = '<span class="muted">¿Quisiste decir?</span>' + JSON.parse(e.data).map((n) => `<button type="button">${esc(n)}</button>`).join('');
+    $('candidates').querySelectorAll('button').forEach((b) => b.onclick = () => { $('q').value = b.textContent; search(); });
+  });
+  es.addEventListener('login-required', (e) => { const d = JSON.parse(e.data); showLoginBanner(d.site, d.message); refreshStatus(); });
+  es.addEventListener('error', (e) => { if (e.data) setStatus('Error: ' + JSON.parse(e.data)); });
+  es.addEventListener('done', () => {
+    es.close(); es = null; $('searchBtn').disabled = false; queued.clear(); render();
+    $('status').classList.remove('busy');
+    refreshStatus();
+  });
+}
+
+$('searchForm').addEventListener('submit', (e) => { e.preventDefault(); search(); });
+function scheduleAuto() {
+  clearInterval(autoTimer);
+  if ($('auto').checked) autoTimer = setInterval(() => { if (!es && $('q').value.trim()) search(); }, Math.max(2, +$('autoMin').value) * 60_000);
+}
+$('auto').onchange = scheduleAuto; $('autoMin').onchange = scheduleAuto;
+
+async function loadPrefs() {
+  cfg = await fetch('/api/config').then((r) => r.json());
+  $('party').value = cfg.partySize;
+  $('srcShowcase').checked = !!cfg.sources?.showcaseOthers;
+  $('prefCinemas').value = cfg.preferredCinemas.join('\n');
+  [$('h0').value, $('h1').value] = cfg.preferredHours; $('days').value = cfg.horizonDays; $('autoScan').value = cfg.autoScanSeats ?? 15; $('scanFor').value = cfg.scanSeatsFor;
+  $('anchor').innerHTML = CINEMARK.map((c) => `<option ${c === cfg.cinemarkAnchor ? 'selected' : ''}>${c}</option>`).join('');
+}
+$('savePrefs').onclick = async () => {
+  cfg = await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+    partySize: +$('party').value,
+    sources: { showcaseOthers: $('srcShowcase').checked },
+    preferredCinemas: $('prefCinemas').value.split('\n').map((s) => s.trim()).filter(Boolean),
+    preferredHours: [+$('h0').value, +$('h1').value], horizonDays: +$('days').value,
+    scanSeatsFor: $('scanFor').value, cinemarkAnchor: $('anchor').value, autoScanSeats: +$('autoScan').value,
+  }) }).then((r) => r.json());
+  $('savedMsg').textContent = 'Guardado.'; setTimeout(() => $('savedMsg').textContent = '', 2000);
+  loadMovies();
+};
+
+async function loadMovies() {
+  const list = await fetch(`/api/movies?src=${src}`).then((r) => r.json()).catch(() => []);
+  $('movieList').innerHTML = list.map((n) => `<option value="${esc(n)}">`).join('');
+}
+refreshStatus();
+loadPrefs().then(loadMovies);
+</script>
+</body>
+</html>

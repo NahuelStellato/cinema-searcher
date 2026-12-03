@@ -1,0 +1,34 @@
+{
+  "port": 3210,
+  "preferredCinemas": [
+    "IMAX Theatre (Norcenter)"
+  ],
+  "partySize": 2,
+  "preferredHours": [
+    18,
+    23
+  ],
+  "horizonDays": 0,
+  "minMinutesAhead": 30,
+  "seatCacheMinutes": 3,
+  "delayBetweenSeatScansMs": 1500,
+  "sources": {
+    "showcaseOthers": false
+  },
+  "scanSeatsFor": "imax",
+  "showcaseHouses": {
+    "imax": 3250,
+    "others": [
+      3204,
+      3206,
+      3200,
+      3208,
+      3210,
+      3202,
+      3220
+    ]
+  },
+  "cinemarkAnchor": "Palermo",
+  "autoScanSeats": 15,
+  "dateScaleDays": 10
+}

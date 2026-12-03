@@ -1,0 +1,8 @@
+node_modules/
+
+# Datos personales y locales: nunca se suben
+.profile/
+.secrets/
+config.json
+tmp/
+*.log

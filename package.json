@@ -1,0 +1,14 @@
+{
+  "name": "cinema-searcher",
+  "version": "1.0.0",
+  "description": "Buscador de funciones IMAX/Showcase/Cinemark con puntaje de butacas",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "express": "^4.22.3",
+    "playwright": "^1.65.1"
+  }
+}
